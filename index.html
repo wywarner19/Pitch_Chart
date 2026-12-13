@@ -10,7 +10,7 @@
 <title>Pitching Chart</title>
 <script>
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('SW reg failed:',e));
+  navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW reg failed:',e));
 }
 </script>
 <style>
@@ -709,7 +709,7 @@ function _renderRosterList(roster){
   }
   el.innerHTML=roster.map((name,i)=>`
     <div class="roster-item">
-      <span class="roster-name">${name}</span>
+      <span class="roster-name">${esc(name)}</span>
       <button class="roster-del" onclick="removeRosterPlayer(${i})">×</button>
     </div>`).join('');
 }
@@ -762,6 +762,7 @@ function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classL
 function showOv(id){document.getElementById(id).classList.add('show');}
 function hideOv(id){document.getElementById(id).classList.remove('show');}
 function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function pct(n,d){return d>0?Math.round(n/d*100):null;}
 function ps(n,d){const p=pct(n,d);return p===null?'—':p+'%';}
 function pcls(p,g){return p===null?'pn':p>=g?'pg':'pb';}
@@ -851,9 +852,9 @@ async function renderHome(){
       h+=`<div style="font-size:12px;font-weight:700;color:#8e8e93;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">In Progress — other devices</div>`;
       others.forEach(r=>{
         let g;try{g=typeof r.data==='string'?JSON.parse(r.data):r.data;}catch(e){return;}
-        h+=`<div class="resume-card" style="border-color:#ff9500;background:#fff8f0" onclick="resumeFromCloud('${r.id}')">
+        h+=`<div class="resume-card" style="border-color:#ff9500;background:#fff8f0" onclick="resumeFromCloud('${esc(r.id)}')">
           <div style="font-size:15px;font-weight:600;color:#ff9500">☁ Resume from cloud</div>
-          <div style="font-size:14px;font-weight:500;margin-top:2px">${g.opp||'Unknown'} — ${g.date||''}</div>
+          <div style="font-size:14px;font-weight:500;margin-top:2px">${esc(g.opp||'Unknown')} — ${esc(g.date||'')}</div>
           <div style="font-size:13px;color:#8e8e93;margin-top:2px">Inning ${g.currentInning?.num||1} · ${(g.innings||[]).length} completed inn</div>
         </div>`;
       });
@@ -866,7 +867,7 @@ async function renderHome(){
   if(active&&active.opp){
     h+=`<div class="resume-card" onclick="resumeGame()">
       <div style="font-size:15px;font-weight:600;color:#007aff">▶ Resume in progress</div>
-      <div style="font-size:14px;font-weight:500;margin-top:2px">${active.opp} — ${active.date||''}</div>
+      <div style="font-size:14px;font-weight:500;margin-top:2px">${esc(active.opp)} — ${esc(active.date||'')}</div>
       <div style="font-size:13px;color:#8e8e93;margin-top:2px">Inning ${active.currentInning?.num||1} · ${(active.innings||[]).length} completed innings</div>
     </div>`;
   }
@@ -876,9 +877,9 @@ async function renderHome(){
       const r=g.gameResult||'';
       const rc=r.toUpperCase().startsWith('W')?'gc-w':r.toUpperCase().startsWith('L')?'gc-l':'gc-n';
       const pts=[...new Set((g.innings||[]).map(i=>i.pitcher).filter(Boolean))].join(', ')||'—';
-      return `<div class="game-card" onclick="viewGame('${g.id}')">
-        <div class="gc-info"><div class="gc-opp">${g.opp||'Unknown'}</div><div class="gc-sub">${g.date||''} · ${(g.innings||[]).length} inn · ${pts}</div></div>
-        ${r?`<div class="gc-result ${rc}">${r}</div>`:''}
+      return `<div class="game-card" onclick="viewGame('${esc(g.id)}')">
+        <div class="gc-info"><div class="gc-opp">${esc(g.opp||'Unknown')}</div><div class="gc-sub">${esc(g.date||'')} · ${(g.innings||[]).length} inn · ${esc(pts)}</div></div>
+        ${r?`<div class="gc-result ${rc}">${esc(r)}</div>`:''}
         <div style="color:#c7c7cc;font-size:20px">›</div>
       </div>`;
     }).join('');
@@ -1126,8 +1127,8 @@ function openInnEdit(innIdx){
   } else {
     pcWrap.innerHTML=pitcherNames.map((p,i)=>`
       <div style="margin-bottom:10px;text-align:left">
-        <label style="font-size:13px;font-weight:600;color:#6e6e73;margin-bottom:4px;display:block">${p}</label>
-        <input class="modal-input" type="number" id="inn-edit-pc-${i}" data-pitcher="${p}" placeholder="0" min="0" style="font-size:22px" value="${inn.pitcherCounts?.(p)||''}">
+        <label style="font-size:13px;font-weight:600;color:#6e6e73;margin-bottom:4px;display:block">${esc(p)}</label>
+        <input class="modal-input" type="number" id="inn-edit-pc-${i}" data-pitcher="${esc(p)}" placeholder="0" min="0" style="font-size:22px" value="${inn.pitcherCounts?.[p]??''}">
       </div>`).join('');
   }
   showOv('ov-inn-edit');
@@ -1422,7 +1423,7 @@ function renderInnSum(inn,s){
       <div class="br" style="margin-top:12px;justify-content:center">${bh||'<span style="color:#c7c7cc;font-size:13px">No points</span>'}</div>
     </div>
     <div class="card">${sr('FPS',f,n,60)}${sr('A3P',a,n,65)}${sr('Winning %',w,n,75)}
-      ${inn.notes?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f2f2f7"><span style="font-size:13px;color:#8e8e93">Notes: </span>${inn.notes}</div>`:''}
+      ${inn.notes?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f2f2f7"><span style="font-size:13px;color:#8e8e93">Notes: </span>${esc(inn.notes)}</div>`:''}
     </div>`;
 }
 
@@ -1456,6 +1457,8 @@ function endGameClick(){
   syncInn();
   const reviewInnings=[...G.innings];
   if(G.currentInning.abs.length>0)reviewInnings.push(G.currentInning);
+  if(G._tailInnings)reviewInnings.push(...G._tailInnings);
+  if(G._tailCurrentInning&&G._tailCurrentInning.abs?.length>0)reviewInnings.push(G._tailCurrentInning);
   buildReview(reviewInnings);showScreen('screen-review');
 }
 
@@ -1492,6 +1495,15 @@ function buildReview(inns){
 
 async function finalizeGame(){
   syncInn();
+  clearTimeout(_autoSaveTimer);
+  if(G._tailInnings){
+    const cur={...G.currentInning,abs:[...G.currentInning.abs]};
+    cur.abs=cur.abs.map(ab=>({ ...ab, pitcher:ab.pitcher||cur.pitcher||'' }));
+    G.innings.push(cur,...G._tailInnings);
+    G.currentInning=G._tailCurrentInning||{num:G.innings.length+1,pitcher:cur.pitcher||'',pitchCount:0,runsAllowed:0,weScored:null,abs:[],notes:''};
+    delete G._tailInnings;
+    delete G._tailCurrentInning;
+  }
   if(G.currentInning.abs.length>0){
     if(confirm(`Include current inning (Inning ${G.currentInning.num}, ${G.currentInning.abs.length} AB) in the final summary?`)){
       const fin={...G.currentInning,abs:[...G.currentInning.abs]};
@@ -1540,7 +1552,7 @@ function showSumForGame(g,fromHist){
     `<div class="stat-row"><span class="stat-l">Free 90s / inn</span><span style="font-weight:700">${s.ni>0?(s.free/s.ni).toFixed(1):'—'}</span></div>`;
   document.getElementById('sum-inns').innerHTML=s.iStats.map(inn=>`
     <div class="isc">
-      <div style="font-size:11px;color:#8e8e93;margin-bottom:2px">Inn ${inn.num}${inn.pitcher?' · '+inn.pitcher:''}</div>
+      <div style="font-size:11px;color:#8e8e93;margin-bottom:2px">Inn ${inn.num}${inn.pitcher?' · '+esc(inn.pitcher):''}</div>
       <div class="isn ${inn.score>=4.25?'vg':'vb'}">${inn.score}</div>
       <div style="font-size:11px;color:#8e8e93;margin-top:2px">
         ${inn.pc}p · <span style="color:${inn.runsAllowed===0?'#34c759':'#ff3b30'}">${inn.runsAllowed??0}R</span>${inn.weScored!=null?` · <span style="color:#007aff">${inn.weScored}us</span>`:''}
@@ -1553,7 +1565,7 @@ function showSumForGame(g,fromHist){
       <div class="hc">
         <div class="hh" onclick="this.nextElementSibling.classList.toggle('open')">
           <span style="font-weight:700;font-size:16px">Inning ${inn.num}</span>
-          ${inn.pitcher?`<span class="pill2">${inn.pitcher}</span>`:''}
+          ${inn.pitcher?`<span class="pill2">${esc(inn.pitcher)}</span>`:''}
           <span class="pill2 ${inn.score>=4.25?'pill2b':''}">${inn.score} pts</span>
           <span style="font-size:12px;color:#8e8e93">${inn.pc}p · ${(inn.abs||[]).length} AB</span>
           ${G
@@ -1569,22 +1581,22 @@ function showSumForGame(g,fromHist){
                 <span style="font-weight:700;min-width:24px">${rab}</span>
                 <span style="color:#8e8e93;font-size:11px;min-width:20px">(${on})</span>
                 <span style="background:#eef2ff;color:#3730a3;border-radius:5px;padding:2px 5px;font-size:11px;font-weight:600">
-                ${ab.pitcher||inn.pitcher||'—'}
+                ${esc(ab.pitcher||inn.pitcher||'—')}
                 </span>
                 ${at('FPS',ab.fps)}${at('1-1C',ab.cnt11)}
                 ${ab.cnt11==='N'?'<span style="font-size:11px;color:#c7c7cc;text-decoration:line-through">1-1W</span>':at('1-1W',ab.win11)}
                 ${at('A3P',ab.a3p)}${i===0?at('Ld',ab.leadoff):''}${at('Win',ab.wewin)}
-                <span style="font-weight:600">${ab.result||'<span style="color:#c7c7cc">—</span>'}</span>
+                <span style="font-weight:600">${ab.result?esc(ab.result):'<span style="color:#c7c7cc">—</span>'}</span>
                 ${G?`<button onclick="openEdit(${ii},${i})" style="margin-left:auto;padding:4px 12px;font-size:12px;font-weight:600;border:1.5px solid #007aff;border-radius:8px;background:#f0f7ff;color:#007aff;cursor:pointer;white-space:nowrap;flex-shrink:0">✏️ Edit AB</button>`:''}
               </div>
             </div>`;
           }).join('')}
-          ${inn.notes?`<div style="padding:8px 0;font-size:14px;color:#6e6e73"><em>${inn.notes}</em></div>`:''}
+          ${inn.notes?`<div style="padding:8px 0;font-size:14px;color:#6e6e73"><em>${esc(inn.notes)}</em></div>`:''}
         </div>
       </div>`).join('');
   document.getElementById('sum-result-edit').innerHTML=`
     <div class="card"><label>Game result</label>
-      <div style="display:flex;gap:8px"><input type="text" id="gr-in" value="${g.gameResult||''}" placeholder="W 5-2" style="flex:1"><button class="btn btn-gray btn-sm" onclick="saveResult()">Save</button></div>
+      <div style="display:flex;gap:8px"><input type="text" id="gr-in" value="${esc(g.gameResult||'')}" placeholder="W 5-2" style="flex:1"><button class="btn btn-gray btn-sm" onclick="saveResult()">Save</button></div>
     </div>`;
   showScreen('screen-sum');
 }
@@ -1599,7 +1611,7 @@ function reopenGame(){
   if(!confirm('Reopen this game for editing? It will move back to in-progress and be removed from finalized stats until you finalize it again.'))return;
   const g=getAll().find(x=>x.id===viewId);if(!g)return;
   G=g;
-  if(!G.currentInning){const last=G.innings[G.innings.length-1];G.currentInning={num:(last?last.num:0)+1,pitcher:last?.pitcher||'',pitchCount:0,abs:[],notes:''};}
+  if(!G.currentInning){const last=G.innings[G.innings.length-1];G.currentInning={num:(last?last.num:0)+1,pitcher:last?.pitcher||'',pitchCount:0,runsAllowed:0,weScored:null,abs:[],notes:''};}
   delFromHistory(viewId);saveActive();viewId=null;renderHome();
   selectedInnPitcher=G.currentInning.pitcher||'';
   enterInning();
@@ -1637,7 +1649,7 @@ function reopenAndReEnter(innIdx){
   const tail=G.innings.splice(innIdx);
   const target=tail.shift();
   G._tailInnings=tail;
-  G._tailCurrentInning=G.currentInning||{num:(G.innings.length||0)+1,pitcher:target?.pitcher||'',pitchCount:0,abs:[],notes:''};
+  G._tailCurrentInning=G.currentInning||{num:(G.innings.length||0)+1,pitcher:target?.pitcher||'',pitchCount:0,runsAllowed:0,weScored:null,abs:[],notes:''};
   G.currentInning={...target};
   saveActive();
   selectedInnPitcher=G.currentInning.pitcher||'';
@@ -1752,7 +1764,7 @@ body{font-family:Calibri,Arial,sans-serif;font-size:9pt;color:#000;background:#f
 /* Game result */
 .gr{border:2px solid #000;padding:4px 14px;font-weight:bold;font-size:9pt;display:inline-block;margin-top:7px;}
 `;
-  const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+gameTitle+'</title><style>'+css+'</style></head><body>'+pages+'</body></html>';
+  const html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+esc(gameTitle)+'</title><style>'+css+'</style></head><body>'+pages+'</body></html>';
   const w=window.open('','_blank','width=900,height=1100');
   if(!w){showToast('Allow pop-ups to export PDF');return;}
   w.document.write(html);w.document.close();
@@ -1848,7 +1860,7 @@ function buildPitcherPage(pd,g,gameTitle){
   const notes=inns.map(inn=>inn.notes||'').filter(Boolean).join(' \u00b7 ');
 
   return `<div class="page">
-<div class="hdr">${gameTitle}</div>
+<div class="hdr">${esc(gameTitle)}</div>
 
 <table class="abt">
   <colgroup>
@@ -1916,7 +1928,7 @@ function buildPitcherPage(pd,g,gameTitle){
   <table class="stt">
     <thead>
       <tr>
-        <th class="ph" style="min-width:120px">${name}</th>
+        <th class="ph" style="min-width:120px">${esc(name)}</th>
         <th class="ph" style="width:55px"></th>
         <th class="ph" style="width:55px"></th>
         <th class="ph" style="width:45px;text-align:center">Goal</th>
@@ -1929,7 +1941,7 @@ function buildPitcherPage(pd,g,gameTitle){
         <td class="sf">${ipCount}</td>
         <td class="${clsLow(pinn,15)}">${pinn.toFixed(1)}</td>
         <td class="sg">15</td>
-        <td class="sl" rowspan="9" style="vertical-align:top;padding:5px 8px;">${notes}</td>
+        <td class="sl" rowspan="8" style="vertical-align:top;padding:5px 8px;">${esc(notes)}</td>
       </tr>
       <tr>
         <td class="sl"></td>
@@ -1958,7 +1970,7 @@ function buildPitcherPage(pd,g,gameTitle){
       <td class="sl" style="font-size:7.5pt">A3P = On/Out or in two-strikes within 3 pitches</td>
     </tr>
   </table>
-  <div><span class="gr">Game Result: &nbsp;&nbsp;${g.gameResult||'\u2014'}</span></div>
+  <div><span class="gr">Game Result: &nbsp;&nbsp;${esc(g.gameResult||'\u2014')}</span></div>
 </div>
 
 </div>`;
@@ -2064,7 +2076,7 @@ function renderSeason(){
   if(!pitchers.includes(pitcherFilter))pitcherFilter='All';
   const filtered=pitcherFilter==='All'?pitchers:[pitcherFilter];
   let h=`<div class="pf-wrap"><button class="pf-btn ${pitcherFilter==='All'?'active':''}" onclick="setPF('All')">All</button>`;
-  pitchers.forEach(p=>{h+=`<button class="pf-btn ${pitcherFilter===p?'active':''}" onclick="setPF('${p}')">${p}</button>`;});
+  pitchers.forEach(p=>{h+=`<button class="pf-btn ${pitcherFilter===p?'active':''}" onclick="setPF('${p.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${esc(p)}</button>`;});
   h+=`</div><div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn btn-primary btn-sm" style="flex:1" onclick="copySeasonXL()">📋 Copy season for Excel</button><button class="btn btn-orange btn-sm" style="flex:1" onclick="window.print()">🖨 Print</button></div>`;
   filtered.forEach(name=>{
     const s=calcSeason(name,all);
@@ -2076,10 +2088,10 @@ function renderSeason(){
       const id=`gl-${name.replace(/\s/g,'_')}-${gi}`;
       const rc=gl.result?.toUpperCase().startsWith('W')?'pg':gl.result?.toUpperCase().startsWith('L')?'pb':'pn';
       return `<div class="glr" onclick="document.getElementById('${id}').classList.toggle('open')">
-        <span style="flex:1;font-weight:500">${gl.opp||'—'}</span><span style="color:#8e8e93;font-size:12px">${gl.date||''}</span>
+        <span style="flex:1;font-weight:500">${esc(gl.opp||'—')}</span><span style="color:#8e8e93;font-size:12px">${esc(gl.date||'')}</span>
         <span style="color:#8e8e93;font-size:12px">${gl.ni}inn</span>
         <span class="ssp ${gl.avg>=4.25?'pg':'pb'}" style="font-size:13px">${gl.avg.toFixed(1)}</span>
-        ${gl.result?`<span class="ssp ${rc}" style="font-size:13px">${gl.result}</span>`:''}
+        ${gl.result?`<span class="ssp ${rc}" style="font-size:13px">${esc(gl.result)}</span>`:''}
         <span style="color:#c7c7cc">▾</span>
       </div>
       <div class="gld" id="${id}"><div style="display:flex;flex-wrap:wrap;gap:6px;padding:6px 0;font-size:12px">
@@ -2090,7 +2102,7 @@ function renderSeason(){
       </div></div>`;
     }).join('');
     h+=`<div class="spc">
-      <div class="spc-hdr"><div><div style="font-size:18px;font-weight:700">${name}</div><div style="font-size:13px;color:#8e8e93">${s.ni} inn · ${s.ta} AB · ${s.tp}p</div></div>
+      <div class="spc-hdr"><div><div style="font-size:18px;font-weight:700">${esc(name)}</div><div style="font-size:13px;color:#8e8e93">${s.ni} inn · ${s.ta} AB · ${s.tp}p</div></div>
         <div style="text-align:right"><div style="font-size:11px;color:#8e8e93;margin-bottom:2px">STR1KE avg</div><div class="mv ${ac}" style="font-size:22px;padding:4px 12px;border-radius:8px;background:rgba(255,255,255,.1)">${s.avg.toFixed(2)}</div></div></div>
       <div class="spc-body">
         ${ssr('1st pitch strike %',s.fps,s.ta,60)}${ssr('1-0 win %',s.w10,s.w10d,60)}${ssr('1-1 win %',s.w11,s.c11,60)}

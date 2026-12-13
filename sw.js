@@ -1,6 +1,6 @@
 // ── Pitching Chart Service Worker ──
-const CACHE = 'pc-v2';
-const SHELL = ['/index.html'];
+const CACHE = 'pc-v3';
+const SHELL = ['./index.html'];
 
 // Install: cache the app shell
 self.addEventListener('install', e => {
@@ -36,7 +36,7 @@ self.addEventListener('fetch', e => {
           caches.open(CACHE).then(c => c.put(e.request, clone));
         }
         return res;
-      }).catch(() => caches.match(e.request).then(c => c || caches.match('/index.html')))
+      }).catch(() => caches.match(e.request).then(c => c || caches.match('./index.html')))
     );
     return;
   }
@@ -51,7 +51,7 @@ self.addEventListener('fetch', e => {
           caches.open(CACHE).then(c => c.put(e.request, clone));
         }
         return res;
-      }).catch(() => caches.match('/index.html'));
+      }).catch(() => caches.match('./index.html'));
     })
   );
 });
